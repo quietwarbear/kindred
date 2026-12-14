@@ -191,6 +191,9 @@ class UserPublic(BaseModel):
     auth_provider: str = "email"
     onboarding_completed: bool = False
     is_platform_admin: bool = False
+    # False only for password signups that haven't confirmed their email;
+    # None (older accounts, invited relatives, SSO) counts as verified.
+    email_verified: bool | None = None
     created_at: str = ""
 
 

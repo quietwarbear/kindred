@@ -334,6 +334,26 @@ async def get_user_from_session_token(session_token: str) -> dict[str, Any] | No
     return user_doc
 
 
+# Email verification gate. Password signups (hosts, guest conversions) start
+# with email_verified=False and can only reach these paths until they click
+# the link we send them. Older accounts (no field), invited relatives and
+# Google/Apple sign-ins pass.
+EMAIL_VERIFICATION_EXEMPT_PATHS = {
+    "/api/auth/me",
+    "/api/auth/verify/resend",
+}
+EMAIL_UNVERIFIED_DETAIL = (
+    "Please verify your email to continue. Check your inbox for the link we sent, "
+    "or request a new one."
+)
+
+
+def _require_verified_email(request: Request, user: dict[str, Any]) -> dict[str, Any]:
+    if user.get("email_verified") is False and request.url.path not in EMAIL_VERIFICATION_EXEMPT_PATHS:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=EMAIL_UNVERIFIED_DETAIL)
+    return user
+
+
 async def get_current_user(request: Request) -> dict[str, Any]:
     # Try bearer token first
     credentials: HTTPAuthorizationCredentials | None = await bearer_scheme(request)
@@ -349,14 +369,14 @@ async def get_current_user(request: Request) -> dict[str, Any]:
             user = await users_collection.find_one({"id": payload["sub"]}, {"_id": 0})
             if user:
                 user.pop("password_hash", None)
-                return user
+                return _require_verified_email(request, user)
     # Try session cookie
     session_token = request.cookies.get("session_token")
     if session_token:
         user = await get_user_from_session_token(session_token)
         if user:
             user.pop("password_hash", None)
-            return user
+            return _require_verified_email(request, user)
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required."
     )

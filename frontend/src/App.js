@@ -25,6 +25,7 @@ import { SSOHandoffPage } from "@/components/SSOHandoffPage";
 import { SupportPage } from "@/components/SupportPage";
 import { TermsOfServicePage } from "@/components/TermsOfServicePage";
 import { apiRequest } from "@/lib/api";
+import { VerifyEmailGate } from "@/components/VerifyEmailGate";
 import { GroupWordingProvider } from "@/lib/groupWording";
 import { identifyUser, resetAnalytics } from "@/lib/analytics";
 import { configureStatusBar, getPlatform, registerPush, setupAppListeners, isNative } from "@/lib/native-bridge";
@@ -292,6 +293,7 @@ function App() {
       <div className="App min-h-screen bg-background text-foreground">
         <GroupWordingProvider label={session?.community?.group_label}>
         <BrowserRouter>
+          <VerifyEmailGate onLogout={handleLogout} onSessionRefresh={handleAuthSuccess} session={session}>
           <Routes>
             <Route element={isNative() ? session?.token ? <Navigate replace to={session.user?.community_id ? "/home" : "/reunion/start"} /> : <NativeWelcomePage /> : <LandingPage isAuthenticated={Boolean(session?.token)} />} path="/" />
             <Route element={<NativeInvitationPage />} path="/invitation" />
@@ -352,6 +354,7 @@ function App() {
               path="/*"
             />
           </Routes>
+          </VerifyEmailGate>
         </BrowserRouter>
         </GroupWordingProvider>
         <Toaster position="top-right" richColors />
